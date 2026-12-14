@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru" data-watch="__ACCOUNT__" data-raw="__RAW__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RUJI / USDC · Готовность FIN</title>
+<style>
+:root{color-scheme:dark;--ink:#f3f6fa;--muted:#a6b2ca;--line:#30394b;--panel:#181f2e;--mint:#77e7c0;--amber:#ffcf88;--rose:#ffa4b2;--blue:#9cb9ff}
+*{box-sizing:border-box}body{background:#0e131e;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1170px;margin:auto;padding:24px 28px 56px}header,.line,nav,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+header{padding-bottom:16px}.right{text-align:right}h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-1px}h2{font-size:17px;letter-spacing:-.2px}
+small,.hint{font-size:13px;color:var(--muted)}.tag{color:var(--mint);letter-spacing:1.5px;font-weight:650;font-size:11px}
+.card,.notice{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;min-width:0;margin-bottom:14px}
+.notice{background:#2c261e;border-color:#5f4931;color:var(--amber);padding:15px 20px}.green,.good{color:var(--mint)}.warn{color:var(--amber)}.red{color:var(--rose)}
+.notice.good{background:#112e28;border-color:#2e5b52}
+#why{font-size:14px;margin-top:2px}.grid{display:grid;grid-template-columns:1.06fr 1fr;gap:14px}
+.big{font-size:clamp(26px,3.5vw,34px);letter-spacing:-1.3px;font-weight:640;line-height:1.3;margin:4px 0}
+.line{border-top:1px solid var(--line);padding:9px 0 0;margin-top:9px;font-size:14px;color:var(--muted)}
+b{color:var(--ink)}.line b{text-align:right}#status{font-size:18px}.notice b{color:inherit}
+button{border:none;border-radius:10px;background:var(--mint);color:#102920;cursor:pointer;padding:11px 16px;font:inherit;font-weight:630}
+button:disabled{opacity:.45;cursor:default}button.secondary{background:#303c54;color:white}#cancel{background:#482b39;color:#ffcad4}button:not(:disabled):hover{filter:brightness(1.12)}
+nav{justify-content:flex-start;padding-top:12px}label{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
+input{accent-color:var(--mint);width:17px;height:17px;flex-shrink:0}code,#note,#account{overflow-wrap:anywhere}
+code{color:#d9e1f5;font-size:13px}.info{font-size:14px;color:var(--muted);margin:8px 0}
+#note{padding:11px 14px;color:var(--amber);background:#101520;border-radius:10px;margin-top:12px;white-space:pre-line}
+details{font-size:13px;color:var(--muted);margin-top:12px}summary{cursor:pointer}#signed{color:var(--mint);margin-top:10px}
+footer{margin-top:15px}.metrics{display:grid;grid-template-columns:1.55fr 1.2fr 1.15fr .95fr;gap:14px;align-items:center}
+.metrics>div+div{border-left:1px solid var(--line);padding-left:18px}.metrics b{font-size:18px;display:block}.metrics code{font-size:15px;display:block;margin-top:2px}
+.checks{display:flex;gap:8px 19px;align-items:center;flex-wrap:wrap;padding-top:10px;font-size:13px}
+.checks span:before{content:"";border-radius:50%;background:currentColor;display:inline-block;width:7px;height:7px;margin-right:7px;vertical-align:1px}
+#alarm{font-size:13px;padding:9px 12px;background:#202b3d;color:#ccd7eb;border:1px solid var(--line)}
+#alarm[aria-pressed=true]{color:var(--mint);border-color:#3a7569}
+#depthbar{height:6px;background:#344053;border-radius:6px;margin:10px 0;overflow:hidden}#fill{height:100%;width:0%;background:var(--mint);border-radius:6px}
+.smallcap{font-size:12px;font-weight:600;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted)}
+.scroller{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;margin-top:9px}
+th,td{font-size:14px;padding:10px 11px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:13px;font-weight:450}th:first-child,td:first-child{text-align:left}
+tr.selected{background:#203338}tr:last-child td{border-bottom:none}table button{font-size:13px;padding:7px 10px;background:#303c54;color:#eee}
+table button.active{background:var(--mint);color:#14362e}.rightnote{font-size:12px;color:var(--muted)}.thin{font-size:13px;margin-top:8px}
+#events{font-size:13px;color:var(--muted);margin-top:8px}#events p{padding:5px 0;border-top:1px solid var(--line)}
+#timing{font-size:13px;color:var(--blue)}#compare{font-weight:600;color:var(--blue)}
+@media(max-width:840px){.grid{grid-template-columns:1fr;gap:0}.metrics{grid-template-columns:1fr 1fr}.metrics>div+div{padding:0;border:none}main{padding:20px 13px}.card{padding:15px}.metrics b{font-size:16px}.right{text-align:left}}
+@media(max-width:520px){nav button{width:100%}.metrics b,.metrics code{font-size:14px}.rightnote{font-size:11px}.line{font-size:13px}.line b{font-size:13px}h1{font-size:25px}}
+.pulse{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.pulse>div{background:#101723;padding:10px 14px;border-radius:10px}.pulse b{display:block;font-size:18px}.pulse b:before{content:"";width:8px;height:8px;display:inline-block;background:currentColor;border-radius:50%;margin:0 8px 2px 0}
+@media(max-width:580px){.pulse>div{padding:6px 8px}.pulse b{font-size:14px}.pulse small{font-size:11px}.pulse{gap:4px}}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+<header><div><div class="tag">THORCHAIN &nbsp; / &nbsp; FIN &nbsp; / &nbsp; МОНИТОР</div><h1>RUJI / USDC</h1></div>
+<div class="row"><div class="right"><b id="height">Подключение к сети</b><br><small id="time">Публичные котировки</small></div><button id="alarm" aria-pressed="false">Включить звук</button></div></header>
+<section class="card"><div class="row"><h2>Ожидание открытия</h2><small id="pulseInfo">Подключение к THORChain</small></div>
+<div class="pulse"><div><small>Код FIN</small><b id="checkfin">Сверка</b></div><div><small>Обмен ETH</small><b id="checketh">Сверка</b></div><div><small>Вывод USDC</small><b id="checkexit">Сверка</b></div></div>
+<p class="hint thin">Звук при смене ограничений. Доступность конкретного обмена проверяется отдельно по двум узлам. В спящем режиме компьютера наблюдение приостанавливается.</p></section>
+<div class="notice" id="notice" role="status"><div class="row"><b id="status">Загрузка данных</b><strong id="mode" class="tag">НАБЛЮДЕНИЕ</strong></div><p id="why">Отправка выключена.</p>
+<div class="checks"><span id="gatefin" hidden></span><span id="gateeth" hidden></span><span id="gateexit" hidden></span><span id="gateprice">Цена</span><span id="gatewallet">Баланс</span></div></div>
+<section id="publicOnly" class="card" hidden><b>Только наблюдение</b><p class="hint thin">Кошелёк отключён. Для проверки собственного адреса запустите Wallet.bat или app.py --wallet. Не вводите приватные ключи или сид-фразу.</p></section>
+<section id="walletPanel" class="card metrics" hidden>
+<div><small id="extension">Адрес THORChain · просмотр</small><code id="short">—</code></div>
+<div><small>Доступно RUJI</small><b id="ruji">—</b></div>
+<div><small>RUNE на кошельке</small><b id="rune">—</b></div>
+<div><small>Внутренние USDC</small><b id="stable">—</b></div>
+</section>
+<section class="card">
+<div class="row"><h2>Маршруты для 5 000 RUJI</h2><small id="routeTime">Первый срез после подключения</small></div>
+<div class="scroller"><table><thead><tr><th>Базовый актив</th><th>После продажи на FIN</th><th>Проверка стакана</th><th>Затем в USDC на FIN</th></tr></thead><tbody id="books"></tbody></table></div>
+<div class="line"><span>RUNE в долларах по заявкам Kraken, минус 0,8%</span><b id="runePrice">—</b></div>
+<div class="line"><span>FIN → RUNE → нативный пул → RUJI</span><b id="runeBack">—</b></div>
+<details><summary id="tri">Треугольники FIN</summary><div class="scroller"><table><thead><tr><th>Путь от RUJI обратно к RUJI</th><th>Возврат RUJI</th><th>Изменение RUJI</th><th>Стаканы</th></tr></thead><tbody id="routes"></tbody></table></div></details>
+<p class="hint thin">Симуляции одного блока с комиссией FIN, без газа и без гарантии исполнения. Если встречные цены пересекаются, результат особенно ненадёжен. Наблюдение за маршрутами не разрешает сделки.</p></section>
+<section class="card"><div class="row"><h2>Два объёма продажи</h2><span class="rightnote" id="compare">Расчёт по стаканам FIN и Kraken</span></div>
+<div class="scroller"><table><thead><tr><th>Объём RUJI</th><th>Выход FIN</th><th>Чистая цена</th><th>Выкуп Kraken</th><th>Разница</th><th>Кошелёк</th></tr></thead>
+<tbody><tr id="row5000"><td><button id="sel5000" class="active" disabled>5 000</button></td><td id="o5000">—</td><td id="n5000">—</td><td id="c5000">—</td><td id="p5000">—</td><td id="w5000">—</td></tr>
+<tr id="row10000"><td><button id="sel10000" disabled>10 000</button></td><td id="o10000">—</td><td id="n10000">—</td><td id="c10000">—</td><td id="p10000">—</td><td id="w10000">—</td></tr></tbody></table></div>
+<p class="hint thin" id="comparisonNote">Сценарии с выкупом всего проданного объёма. Цены меняются между операциями.</p></section>
+<div class="grid">
+<section class="card"><div class="row"><h2>Продажа <span id="token">5 000 RUJI</span></h2><span class="smallcap">FIN</span></div>
+<p class="big" id="out">—</p><div class="hint" id="size">Симуляция обмена</div>
+<div class="line"><span>Лучшая покупка / продажа</span><b id="book">—</b></div>
+<div class="line"><span>Минимум для подписи</span><b id="floor">—</b></div>
+<div class="line"><span>Чистая цена за RUJI</span><b id="net">—</b></div>
+<div class="line"><span>Остаток после продажи</span><b id="left">—</b></div>
+<div class="line"><span>Блок → первая проверка FIN</span><b id="latency">—</b></div>
+</section>
+<section class="card"><div class="row"><h2>Выкуп по $0,10 или ниже</h2><span class="smallcap">KRAKEN</span></div>
+<p class="big" id="depth">—</p><div id="depthbar"><div id="fill"></div></div><div class="hint" id="coverage">Неполный выкуп разрешён</div>
+<div class="line"><span>Выкуп выбранного объёма</span><b id="cost">—</b></div>
+<div class="line"><span>Разница по модели</span><b id="pnl">—</b></div>
+<div class="line"><span>За 490 внутренних USDC в пуле</span><b id="pool">—</b></div>
+<div class="line"><span>Ещё 5 000 RUJI в FIN</span><b id="loop">—</b></div>
+</section></div>
+<section class="card" id="orders" hidden>
+<div class="row"><h2>Условные операции через Keplr</h2><strong id="timing">Подписи нет</strong></div>
+<p class="info" id="recommend">Для подготовки нужно подтвердить свой адрес в расширении Keplr.</p>
+<p id="signed"></p>
+<label><input type="checkbox" id="long"><span><b>Ожидание до пяти суток</b> с подготовки, максимум 72 000 блоков. Иначе 165 секунд и 30 блоков. Срок для всей очереди общий.</span></label>
+<label><input type="checkbox" id="background"><span>Разрешить отправку, когда вкладка скрыта. Браузер может замедлить или приостановить её работу.</span></label>
+<label><input type="checkbox" id="multi"><span><b>Продажа → выкуп в пуле → продажа</b> · только для 5 000 RUJI. Экспериментальный режим. Три подписи заранее. После первой продажи тратятся 490 внутренних USDC на минимум 5 000 RUJI. После зачисления снова продаются 5 000 RUJI с тем же минимумом. На Kraken ордера не выставляются.</span></label>
+<p class="hint thin" id="buyStatus"></p>
+<div id="hashes" style="overflow-wrap:anywhere;font-family:monospace"></div>
+<label><input id="tight" type="checkbox"><span>Ограничить снижение цены до 0,5% от симуляции при подготовке. Без флажка действует расчётный порог выше $0,11. Допустимое снижение сейчас <b id="gap">—</b>.</span></label>
+<div id="note" role="status">Наблюдение включено. Кошелёк не подключён, отправка выключена.</div>
+<nav><button id="prepare" class="secondary" disabled>Сверить адрес в Keplr</button><button id="sign" disabled>Подписать в Keplr</button><button id="cancel" disabled>Отменить</button></nav>
+<p id="account" class="info"></p>
+<div id="confirm" hidden><label><input id="agree" type="checkbox"><span id="consent"></span></label>
+<nav><button id="arm" disabled>Включить ожидание и автоотправку</button></nav></div>
+<details><summary>Адрес, параметры и срок подписи</summary><p>Счёт отправки и получения</p><code id="address"></code><p id="wtime"></p>
+<p>Сеть thorchain-1 · продажа через MsgExecuteContract · x/ruji → ETH-USDC. Без callback и стороннего получателя. Комиссия в запросе 0 RUNE, лимит газа 10 000 000. Код контракта 212.</p><code id="contract"></code>
+<p>Шаг выкупа в расширенном режиме · MsgDeposit · ETH-USDC (secured) · сумма 49000000000, минимальная выдача 500000000000. Сеть может списать RUNE независимо от поля комиссии.</p>
+<code id="buyMemo"></code>
+<p>Каждое сообщение может быть отправлено до указанной высоты сети при подходящем sequence. Пауза или отмена в панели не отзывает копии подписей. Не пересылайте их. Отклоните запрос, если Keplr не показывает проверяемые параметры.</p></details>
+</section>
+<section class="card"><div class="row"><h2>Ликвидность и расходы</h2><span class="rightnote" id="ages"></span></div>
+<div class="scroller"><table><thead><tr><th>Продажа на Kraken</th><th>Доступно RUJI</th><th>Накоплено RUJI</th><th>В пределах $0,10</th></tr></thead><tbody id="levels"></tbody></table></div>
+<p id="fees" class="hint thin"></p><p class="hint thin">Расчёт учитывает комиссию FIN в котировке, 0,20% при обмене USDC на USD, 0,80% на покупку RUJI и ещё $5 расходов. Прошлые переводы и индивидуальные тарифы не учтены. Защита на блокчейне ограничивает только сумму во внутренних USDC. Курс доллара и доступность вывода меняются.</p></section>
+<section class="card"><div class="row"><h2>События</h2><small>Местное время · с открытия вкладки</small></div><div id="events"></div></section>
+<footer class="hint">При перезагрузке страницы очередь удаляется. Не запускайте одновременно несколько копий панели. Если WebSocket недоступен, включится опрос HTTP. Задержка проверки не включает подпись, передачу и включение в блок. Ctrl+C в Терминале останавливает сервер.</footer>
+</main><script src="panel.js"></script></body></html>

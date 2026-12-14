@@ -1,0 +1,15 @@
+# Only the distributable application and tests belong in this repo.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/Start.bat
+!/Wallet.bat
+!/app.py
+!/panel.html
+!/panel.js
+!/blocks.mjs
+!/selftest.py
+!/.github/
+!/.github/workflows/
+!/.github/workflows/windows.yml

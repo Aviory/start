@@ -1,0 +1,22 @@
+name: Windows smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Windows launcher and local server
+        shell: cmd
+        run: call Start.bat --self-test
+      - name: Check panel and block listener
+        run: |
+          node --check panel.js
+          node --check blocks.mjs
