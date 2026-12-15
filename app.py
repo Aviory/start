@@ -6,6 +6,7 @@ import http.client
 import json
 import os
 import re
+import runpy
 import secrets
 import shutil
 import ssl
@@ -24,6 +25,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
+fin_book=runpy.run_path(str(ROOT/'fin_book.py'))
+valid_book=fin_book['valid_book']
 WATCH = ""
 TLS = ssl.create_default_context()
 API = ('https://api-thorchain.rorcual.xyz', 'https://gateway.liquify.com/chain/thorchain_api')
@@ -283,6 +286,13 @@ def tip():
     check_time(stamp,13)
     return h
 
+def check_crossed(h,bid,ask,tick=None):
+    size=str(fin_book['PROBE'])
+    paths={(i,coin):smart(PAIR,{'simulate':{'denom':coin,'amount':size}},i)
+           for i in range(2) for coin in (BASE,QUOTE)}
+    replies=pool_read(paths,h)
+    fin_book['check_probes'](bid,ask,*(checked(replies[key],h,0)['data'] for key in paths),tick=tick)
+
 def scan(h,final=False,qty=5000):
     paths={'book':smart(PAIR,{'book':{'limit':3,'offset':0}}),'cfg':smart(PAIR,{'config':{}}),
            'fee':API[0]+'/thorchain/outbound_fees'}
@@ -302,7 +312,7 @@ def scan(h,final=False,qty=5000):
     cfg=checked(r['cfg'],h,0)['data']
     require(cfg['denoms']==[BASE,QUOTE] and D(cfg['fee_taker'])==D('0.0015'),'Сменились активы или тариф')
     require(b['base'] and b['quote'],'Нет обеих сторон FIN')
-    bid,ask=D(b['quote'][0]['price']),D(b['base'][0]['price'])
+    bid,ask=fin_book['prices'](b['quote'][0]['price'],b['base'][0]['price'])
     flags=set()
     values={amount:[] for amount in ((qty,) if final else SIZES)}
     for i,api in enumerate(API):
@@ -324,8 +334,10 @@ def scan(h,final=False,qty=5000):
         require(min(answers)>0 and max(answers)*1000<=min(answers)*1002,'Котировки FIN не согласованы')
     fee=next(int(x['outbound_fee']) for x in checked(r['fee'],h,0) if x['asset']==QUOTE.upper().replace('-','.',1))
     require(fee>0,'Нет комиссии вывода')
+    if final and not flags and bid>=ask:
+        check_crossed(h,bid,ask,cfg.get('tick'))
     return dict(block=h,flags=sorted(flags),bid=str(bid),ask=str(ask),outputs={n:min(xs) for n,xs in values.items()},fee=fee,
-                crossed=not (0<bid<ask))
+                crossed=bid>=ask)
 
 def scenario(stable,network,book,amount):
     out=network['outputs'][amount]
@@ -346,7 +358,7 @@ def scenario(stable,network,book,amount):
 
 def plan(stable,network,book,qty=5000):
     cases={n:scenario(stable,network,book,n) for n in SIZES}
-    return dict(**cases[qty],cases=cases,open=not network['flags'] and not network['crossed'],
+    return dict(**cases[qty],cases=cases,open=not network['flags'] and valid_book(network),
                 usdcBid=stable['bids'][0][0],**book,**network)
 
 ASSETS=('USDC','RUNE','USDT.ETH','BTC')
@@ -702,7 +714,7 @@ class Market(Feed):
             h=self.seen
             with self.lock:net=self.cache.get('FIN',('',None))[1]
             if not net or net['block']!=h:continue
-            if net['flags'] or net['crossed']:self.update('цикл',lambda:dict(block=h,qty=0,out=0))
+            if net['flags'] or not valid_book(net):self.update('цикл',lambda:dict(block=h,qty=0,out=0))
             else:self.update('цикл',lambda:loop_data(h))
     def latest(self,strict=False,qty=5000):
         s=super().latest(strict,qty)
@@ -751,7 +763,7 @@ class Market(Feed):
     def sell_review(self,amount,final):
         first=self.latest(qty=amount)
         require(first['wallet'] and first['wallet']['ruji']>=amount*10**8,'Проверьте свободный баланс')
-        require(first['priceOK'] and not first['crossed'],'Недостаточная цена или глубина')
+        require(first['priceOK'] and valid_book(first),'Недостаточная цена или глубина')
         require(not final or first['open'],'Торги остановлены')
         h=first['block']
         with ThreadPoolExecutor(3) as pool:
@@ -764,11 +776,11 @@ class Market(Feed):
             commission=usdc_fee(records,h)
             if final:
                 checked_net=verification.result()
-                require(not checked_net['flags'] and not checked_net['crossed'] and checked_net['block']==h,'Пауза сети')
+                require(not checked_net['flags'] and valid_book(checked_net) and checked_net['block']==h,'Пауза сети')
         result=self.latest(strict=final,qty=amount)
-        require(result['block']==h and result['priceOK'] and not result['crossed'],'Изменился рынок')
+        require(result['block']==h and result['priceOK'] and valid_book(result),'Изменился рынок')
         if final:
-            require(result['open'],'Торги остановлены')
+            require(result['open'] and (result['bid'],result['ask'])==(checked_net['bid'],checked_net['ask']),'Сменились цены или статус FIN')
             result['out']=min(result['out'],checked_net['outputs'][amount])
         result['floor']+=max(0,int(commission*UNIT)-result['fee'])
         result['limit']=max(result['floor'],result['limit'])
@@ -792,7 +804,7 @@ class Market(Feed):
                 acc=args.result()
                 chain=state.result()
             require(all(ht==h for _,ht in records.values()) and usdc_fee(records,h)>0,'Нужна проверка USDC')
-            require(not chain['flags'] and not chain['crossed'],'Пауза сети')
+            require(not chain['flags'] and valid_book(chain),'Пауза сети')
             result=self.latest(True)
             require(result['block']==h and result['buyOK'] and second>=VOLUME and
                     max(second,result['cycle']['qty'])*1000<=min(second,result['cycle']['qty'])*1002,
@@ -886,7 +898,6 @@ def main():
     p.add_argument("--self-test", action="store_true", help="Локальная проверка без внешней сети")
     a=p.parse_args()
     if a.self_test:
-        import runpy
         runpy.run_path(str(ROOT/"selftest.py"), init_globals={"app":sys.modules[__name__]})
         return 0
     if a.wallet:

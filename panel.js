@@ -1,4 +1,11 @@
 'use strict';
+// FIN can match a crossed book. Check both prices and the server's
+// classification, then require the independent quote and final verification.
+function validBook(r){
+  const price=x=>(typeof x==='string'||typeof x==='number')&&Number.isFinite(+x)&&+x>0;
+  return price(r?.bid)&&price(r?.ask)&&r.crossed===(+r.bid>=+r.ask);
+}
+
 const WATCH=document.documentElement.dataset.watch||"";
 let qty=5000;
 const CONTRACT='thor17cawwg2lsnvcne69fek6nsqkf8snma6gc5ccceshul86rl0u3q4s5l5d0a';
@@ -68,7 +75,7 @@ function controls(){
   const frozen=busy||!!plan||attempted;
   for(const n of [5000,10000])$('sel'+n).disabled=frozen||!snapshot||!!WATCH&&!fullBalance(snapshot,n);
   const missing=!fullBalance(snapshot,qty)||snapshot.wallet.rune<.2*U;
-  $('prepare').disabled=frozen||missing||!snapshot?.priceOK||snapshot.crossed||snapshot.out<signedMin(snapshot);
+  $('prepare').disabled=frozen||missing||!snapshot?.priceOK||!validBook(snapshot)||snapshot.out<signedMin(snapshot);
   $('sign').disabled=missing||attempted||busy||!plan||ready()||!snapshot||snapshot.out<plan.minimum||snapshot.floor>plan.minimum;
   for(const k of ['tight','long','multi','background'])$(k).disabled=frozen;
   if(qty!==5000){$('multi').checked=false;$('multi').disabled=true}
@@ -89,7 +96,7 @@ function clearPlan(text){
   note(text);controls();eventLine(text);
 }
 function matches(p,r,buy){
-  if(!(r&&r.watch===WATCH&&r.open&&r.flags?.length===0&&!r.crossed&&r.block>=p.block&&r.block<=p.expires-2&&
+  if(!(r&&r.watch===WATCH&&r.open&&r.flags?.length===0&&validBook(r)&&r.block>=p.block&&r.block<=p.expires-2&&
        r.wallet?.rune>=.2*U&&r.amount===p.amount))return false;
   if(buy)return p.count===3&&p.amount===5000&&r.wallet.stable>=BUDGET&&r.buyOK===true&&
        Number(r.buyCost)>0&&Number(r.buyCost)<=500&&r.cycle?.block===r.block&&r.cycle.qty>=LOT;
@@ -182,7 +189,7 @@ function render(r){
   $('short').textContent=WATCH.slice(0,10)+'…'+WATCH.slice(-7);$('short').title=WATCH;$('address').textContent=WATCH;
   for(const [key,places] of [['ruji',6],['rune',8],['stable',2]])$(key).textContent=r.wallet?fmt(r.wallet[key]/U,places):'Сверка…';
   $('wtime').textContent=r.wallet?'Проверено двумя узлами в блоке '+fmt(r.wallet.height,0):'Нет согласованных данных о балансе';
-  const fin=!r.flags.some(k=>k.startsWith('HALTWASM'))&&!r.crossed;
+  const fin=!r.flags.some(k=>k.startsWith('HALTWASM'));
   const dex=!r.flags.some(k=>['HALTETHCHAIN','HALTETHTRADING','HALTTRADING','HALTCHAINGLOBAL'].includes(k));
   const exit=!r.flags.some(k=>['HALTSECUREDWITHDRAW-ETH','HALTSECUREDGLOBAL','HALTSIGNINGETH','HALTOUTBOUNDETH','HALTETHCHAIN','HALTSIGNING','HALTOUTBOUND'].includes(k));
   const enough=fullBalance(r,qty),price=r.priceOK&&r.out>=signedMin(r),ok=r.open&&price&&(!WATCH||enough);
@@ -192,7 +199,8 @@ function render(r){
   $('status').textContent=pending?'Ожидаю зачисление после шага '+(step+1):armed&&buyer()?'Ожидаю выкуп в пуле':ok?'Условия предварительно выполнены':!r.open?'Торги ограничены · цены расчётные':WATCH&&!enough?'Нет подтверждения нужной суммы':'Цена ниже порога';
   $('notice').classList.toggle('good',ok);
   const reasons=[];
-  if(!fin)reasons.push(r.crossed?'пересечённый стакан':'пауза FIN');
+  if(!fin)reasons.push('пауза FIN');
+  if(!validBook(r))reasons.push('нет подтверждения цен FIN');
   if(!dex)reasons.push('обмен ETH закрыт');
   if(!exit)reasons.push('вывод в Ethereum недоступен');
   if(WATCH&&!enough)reasons.push('недостаточно RUJI для продажи');
@@ -221,7 +229,7 @@ function render(r){
   $('token').textContent=fmt(qty,0)+' RUJI';
   $('out').textContent=fmt(r.out/U)+' USDC';
   $('size').textContent='После расходов ≈ '+dollars(r.net)+' · вывод через Ethereum';
-  $('book').textContent=fmt(r.bid,5)+' / '+fmt(r.ask,5);
+  $('book').textContent=fmt(r.bid,5)+' / '+fmt(r.ask,5)+(r.crossed?' · цены пересекаются':'');
   $('net').textContent=dollars(+r.net/qty,5);
   const lim=plan?plan.minimum:signedMin(r);
   $('floor').textContent=fmt(lim/U,lim%U?8:0)+' USDC';
@@ -279,7 +287,7 @@ $('prepare').onclick=async()=>{
     const r=await request('prepare',WATCH);
     if(run!==epoch)return;
     const p={...r,minimum:signedMin(r),term,count,background:$('background').checked};
-    ensure(p.wallet?.rune>=.2*U && p.priceOK && !p.crossed && p.minimum>=p.floor,'Недостаточный резерв или плохая цена');
+    ensure(p.wallet?.rune>=.2*U && p.priceOK && validBook(p) && p.minimum>=p.floor,'Недостаточный резерв или плохая цена');
     for(let i=0;i<count;i++)direct(p,key,i);
     plan=p;endAt=Date.now()+(term==='long'?432000000:165000);render(r);
     $('account').textContent='Счёт отправки и получения · '+WATCH+' · sequence '+p.sequence+(count===3?'…'+(BigInt(p.sequence)+2n):'');
